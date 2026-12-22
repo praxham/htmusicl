@@ -44,3 +44,8 @@ bash update-music.sh
 - **Names:** artist, album and song titles come from folder and file names, not from tags.
 - **Covers:** an image in the album folder is used as the cover (`cover`, `front` or `folder` is preferred). If there is none and `ffmpeg` is installed, the updater saves the art embedded in a song as `cover.jpg` in that folder.
 - **Formats:** MP3, M4A, FLAC, OGG, Opus, WAV and AAC files are listed. What actually plays depends on your browser.
+
+## You might also like
+
+- [HTREAML](https://github.com/praxham/htreaml) - my not-served Jellyfin alternative, for movies and series.
+- [HTMLLERY](https://github.com/praxham/htmllery) - my not-served Immich alternative, for photos and videos.
