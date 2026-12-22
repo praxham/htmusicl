@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Music</title>
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23fa2d48'/%3E%3Cpath d='M40 25l36-8v50a11 10 0 1 1-7-9V34l-22 5v36a11 10 0 1 1-7-9z' fill='white'/%3E%3C/svg%3E" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #1f1f1f;
+            color: #fff;
+            font-family: system-ui, -apple-system, sans-serif;
+            color-scheme: dark;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        button {
+            background: none;
+            border: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 24px 20px;
+        }
+
+        .cover {
+            display: grid;
+            place-items: center;
+            width: 100%;
+            aspect-ratio: 1;
+            overflow: hidden;
+            border-radius: 8px;
+            border: 1px solid #ffffff1a;
+            background: #333;
+            color: #777;
+            font-size: 3rem;
+        }
+
+        .cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .album:hover .cover {
+            filter: brightness(0.75);
+        }
+
+        .play {
+            background: #00000099;
+            opacity: 0;
+        }
+
+        .album:hover .play,
+        .play:focus-visible {
+            opacity: 1;
+        }
+
+        .play:hover {
+            background: #fa2d48;
+        }
+
+        @media (hover: none) {
+            .play {
+                opacity: 1;
+            }
+        }
+
+        .truncate {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .muted {
+            color: #999;
+        }
+
+        .track {
+            display: flex;
+            gap: 16px;
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 6px;
+            text-align: left;
+        }
+
+        .track:nth-child(odd) {
+            background: #ffffff0a;
+        }
+
+        .track:hover {
+            background: #ffffff1a;
+        }
+
+        .track.playing {
+            color: #fa2d48;
+        }
+
+        #search:focus {
+            outline: 3px solid #1a6dd4;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                padding: 12px 16px 160px !important;
+            }
+
+            .grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px 12px;
+            }
+
+            #player {
+                flex-direction: column;
+                align-items: stretch !important;
+                border-radius: 16px !important;
+            }
+
+            #player-info {
+                flex: none !important;
+            }
+
+            #audio {
+                flex: 1;
+                min-width: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header style="position: sticky; top: 0; z-index: 1; padding: 12px 16px; background: #1f1f1f">
+        <input id="search" type="search" placeholder="Search" aria-label="Search albums, artists and songs"
+            style="display: block; width: 100%; max-width: 720px; margin: 0 auto; padding: 10px 16px; border: 1px solid #ffffff26; border-radius: 12px; background: #2a2a2a; color: #fff; font: inherit" />
+    </header>
+
+    <main style="padding: 12px 40px 140px; max-width: 1800px; margin: 0 auto">
+        <div id="albums" class="grid"></div>
+
+        <section id="album-view" hidden>
+            <a id="back" href="#" class="muted">‹ All albums</a>
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px; margin: 24px 0">
+                <div id="album-cover" class="cover" style="width: 240px"></div>
+                <div>
+                    <h1 id="album-title" style="font-size: 28px"></h1>
+                    <p id="album-artist" style="margin-top: 4px; font-size: 20px; color: #fa2d48"></p>
+                    <button id="album-play"
+                        style="margin-top: 16px; padding: 10px 40px; border-radius: 24px; background: #fff; color: #000; font-weight: 600">▶&#xFE0E;
+                        Play</button>
+                </div>
+            </div>
+            <div id="tracks"></div>
+        </section>
+
+        <p id="no-results" class="muted" style="text-align: center; margin-top: 48px" hidden>No results</p>
+
+        <div id="get-started"
+            style="max-width: 520px; margin: 64px auto; padding: 24px; background: #111; border-radius: 8px; line-height: 2"
+            hidden>
+            <h2 style="font-size: 20px">Get started</h2>
+            <p class="muted">No music found yet.</p>
+            <ol style="padding-left: 20px">
+                <li>Put this file in your music folder (Artist / Album / songs).</li>
+                <li>Run <code>bash update-music.sh</code> in that folder.</li>
+                <li>Refresh this page.</li>
+            </ol>
+        </div>
+    </main>
+
+    <div id="player"
+        style="position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(760px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 40px; border: 1px solid #ffffff1a; background: #2a2a2ae6; backdrop-filter: blur(20px)"
+        hidden>
+        <div id="player-info" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px">
+            <div id="player-cover" class="cover" style="width: 44px; flex-shrink: 0; font-size: 1rem"></div>
+            <div style="min-width: 0; font-size: 13px">
+                <p id="player-title" class="truncate"></p>
+                <p id="player-artist" class="truncate muted"></p>
+            </div>
+        </div>
+        <div id="player-controls" style="display: flex; align-items: center; gap: 8px">
+            <button id="previous" aria-label="Previous song"
+                style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M2 5h3v14H2zM13.5 5v14L5 12zM22 5v14l-8.5-7z" />
+                </svg>
+            </button>
+            <audio id="audio" controls style="width: 340px; height: 36px"></audio>
+            <button id="next" aria-label="Next song"
+                style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 5h3v14h-3zM10.5 5v14l8.5-7zM2 5v14l8.5-7z" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <template id="album-card">
+        <div class="album" style="position: relative; min-width: 0; font-size: 13px; line-height: 1.4">
+            <a style="display: block">
+                <div class="cover"></div>
+                <p class="truncate" style="margin-top: 6px"></p>
+                <p class="truncate muted"></p>
+            </a>
+            <button class="play" aria-label="Play album"
+                style="position: absolute; top: 0; left: 8px; margin-top: calc(100% - 44px); width: 36px; height: 36px; border-radius: 50%">▶&#xFE0E;</button>
+        </div>
+    </template>
+
+    <template id="track-row">
+        <button class="track">
+            <span class="muted" style="width: 24px; flex-shrink: 0"></span>
+            <span></span>
+        </button>
+    </template>
+
+    <script>
+        /* MUSIC:START */
+        const FILES = [];
+        /* MUSIC:END */
+
+        const IMAGE_PATTERN = /\.(jpe?g|png|webp|gif)$/i;
+        const COVER_PATTERN = /^(cover|front|folder)\./i;
+
+        const searchInput = document.getElementById("search");
+        const albumsGrid = document.getElementById("albums");
+        const albumView = document.getElementById("album-view");
+        const tracksList = document.getElementById("tracks");
+        const player = document.getElementById("player");
+        const audio = document.getElementById("audio");
+
+        let queue = [];
+        let currentIndex = 0;
+
+        // "Artist/Album/1. Song.mp3" -> "./Artist/Album/1.%20Song.mp3"
+        function toUrl(path) {
+            return "./" + path.split("/").map(encodeURIComponent).join("/");
+        }
+
+        // "01. Song.mp3" -> { number: 1, title: "Song" }
+        function readFileName(fileName) {
+            const name = fileName.replace(/\.[^.]+$/, "");
+            const match = name.match(/^(?:\d+-)?(\d+\.|\d\d)\s+(.+)$/);
+
+            if (!match) return { number: "", title: name };
+            return { number: parseInt(match[1]), title: match[2] };
+        }
+
+        function buildAlbums(files) {
+            const albums = {};
+            const sorted = [...files].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+            for (const path of sorted) {
+                const [artist, title, fileName] = path.split("/");
+                const id = artist + "/" + title;
+                albums[id] = albums[id] || { id, artist, title, cover: "", tracks: [] };
+                const album = albums[id];
+
+                if (IMAGE_PATTERN.test(fileName)) {
+                    if (!album.cover || COVER_PATTERN.test(fileName)) album.cover = toUrl(path);
+                } else {
+                    album.tracks.push({ path, album, ...readFileName(fileName) });
+                }
+            }
+
+            return Object.values(albums).filter((album) => album.tracks.length > 0);
+        }
+
+        const ALBUMS = buildAlbums(FILES);
+
+        function showCover(box, album) {
+            box.textContent = "♪";
+            if (!album.cover) return;
+
+            const img = document.createElement("img");
+            img.src = album.cover;
+            img.alt = "";
+            img.loading = "lazy";
+            box.replaceChildren(img);
+        }
+
+        function matchesSearch(album, query) {
+            const text = [album.artist, album.title, ...album.tracks.map((track) => track.title)];
+            return text.join("\n").toLowerCase().includes(query.toLowerCase());
+        }
+
+        function showGrid(albums) {
+            const fragment = document.createDocumentFragment();
+
+            for (const album of albums) {
+                const card = document.getElementById("album-card").content.cloneNode(true);
+                const [title, artist] = card.querySelectorAll("p");
+
+                card.querySelector("a").href = "#album=" + encodeURIComponent(album.id);
+                showCover(card.querySelector(".cover"), album);
+                title.textContent = album.title;
+                artist.textContent = album.artist;
+                card.querySelector(".play").addEventListener("click", () => {
+                    queue = album.tracks;
+                    play(0);
+                });
+                fragment.append(card);
+            }
+
+            albumsGrid.replaceChildren(fragment);
+        }
+
+        function showAlbum(album) {
+            showCover(document.getElementById("album-cover"), album);
+            document.getElementById("album-title").textContent = album.title;
+            document.getElementById("album-artist").textContent = album.artist;
+            document.getElementById("album-play").onclick = () => {
+                queue = album.tracks;
+                play(0);
+            };
+
+            const rows = album.tracks.map((track, index) => {
+                const row = document.getElementById("track-row").content.cloneNode(true);
+                const button = row.querySelector("button");
+                const [number, title] = row.querySelectorAll("span");
+
+                number.textContent = track.number;
+                title.textContent = track.title;
+                button.dataset.path = track.path;
+                button.addEventListener("click", () => {
+                    queue = album.tracks;
+                    play(index);
+                });
+                return row;
+            });
+
+            tracksList.replaceChildren(...rows);
+            markPlaying();
+        }
+
+        function markPlaying() {
+            const path = queue[currentIndex]?.path;
+
+            for (const button of tracksList.querySelectorAll(".track")) {
+                button.classList.toggle("playing", button.dataset.path === path);
+            }
+        }
+
+        function play(index) {
+            if (index < 0 || index >= queue.length) return;
+
+            currentIndex = index;
+            const track = queue[index];
+
+            audio.src = toUrl(track.path);
+            audio.play().catch((error) => console.warn("Could not play:", error));
+
+            showCover(document.getElementById("player-cover"), track.album);
+            document.getElementById("player-title").textContent = track.title;
+            document.getElementById("player-artist").textContent =
+                track.album.artist + " — " + track.album.title;
+            player.hidden = false;
+            markPlaying();
+        }
+
+        function render() {
+            const params = new URLSearchParams(location.hash.slice(1));
+            const query = params.get("search") || "";
+            const album = ALBUMS.find((item) => item.id === params.get("album"));
+            const results = ALBUMS.filter((item) => matchesSearch(item, query));
+
+            searchInput.value = query;
+            albumsGrid.hidden = Boolean(album);
+            albumView.hidden = !album;
+            document.getElementById("get-started").hidden = ALBUMS.length > 0;
+            document.getElementById("no-results").hidden =
+                Boolean(album) || results.length > 0 || ALBUMS.length === 0;
+            document.title = album ? album.title : "Music";
+
+            if (album) showAlbum(album);
+            else showGrid(results);
+
+            window.scrollTo(0, 0);
+        }
+
+        searchInput.addEventListener("input", () => {
+            const params = new URLSearchParams({ search: searchInput.value });
+            history.replaceState(null, "", "#" + params);
+            render();
+        });
+
+        document.getElementById("previous").addEventListener("click", () => play(currentIndex - 1));
+        document.getElementById("next").addEventListener("click", () => play(currentIndex + 1));
+        audio.addEventListener("ended", () => play(currentIndex + 1));
+
+        window.addEventListener("hashchange", render);
+        render();
+    </script>
+</body>
+
+</html>
