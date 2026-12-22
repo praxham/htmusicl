@@ -1,4 +1,4 @@
-# HTMUSICL - a not-served Navidrome alternative
+# HTMUSICL - HTML Music a not-served Navidrome alternative
 
 <table> <tr> <td align="center" width="80%">
 <img src="https://raw.githubusercontent.com/praxham/htmusicl/refs/heads/main/desktop-screenshot.png"/></td>
