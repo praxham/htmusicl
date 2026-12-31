@@ -18,7 +18,7 @@ Run these commands in your music folder. They won't overwrite `index.html` or th
 
 ```
 $tmp = Join-Path $env:TEMP "htmlusic_$(Get-Random)"
-git clone --depth 1 https://github.com/praxham/htmlusic $tmp
+git clone --depth 1 https://github.com/praxham/htmusicl $tmp
 
 foreach ($f in "index.html", "update-music.ps1") {
     if (-not (Test-Path $f)) { Copy-Item "$tmp\$f" . }
@@ -32,7 +32,7 @@ Remove-Item $tmp -Recurse -Force
 
 ```
 tmp=$(mktemp -d) && \
-git clone --depth 1 https://github.com/praxham/htmlusic "$tmp" && \
+git clone --depth 1 https://github.com/praxham/htmusicl "$tmp" && \
 for f in index.html update-music.sh; do [ -e "$f" ] || cp "$tmp/$f" .; done && \
 rm -rf "$tmp" && \
 bash update-music.sh
